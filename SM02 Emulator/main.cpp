@@ -10,16 +10,7 @@
 #include <SFML/Graphics.hpp>
 #include "CPU.h"
 
-std::ofstream logFile("log.txt", std::ios::app);
-static void log(const std::string& message) {
-
-    if (logFile.is_open()) {
-        logFile << message << std::endl; // std::endl flushes the buffer immediately
-    }
-    else {
-        std::cerr << "Error: Unable to open log file." << std::endl;
-    }
-}
+// Many of the comments are for debug
 
 using json = nlohmann::json;
 
@@ -27,7 +18,7 @@ const double targetHz = 5000000; // 5 MHz
 
 const unsigned int scale = 24;
 
-uint64_t dCounter = 0;
+//uint64_t dCounter = 0;
 
 static uint16_t stringToUint16(const std::string& str){
     size_t pos;
@@ -58,17 +49,12 @@ static void cpuThread(CPU& cpu) {
             }
             cycles++;
             cpu.clockPulse();
-			if (cpu.state == CPUState::fetch && cpu.instructionStep == 0) {
-                log("\ncount: " + std::to_string(dCounter));
-                log("a:   " + (std::bitset<16>(cpu.a)).to_string());
-                log("b:   " + (std::bitset<16>(cpu.b)).to_string());
-                log("pc:  " + (std::bitset<16>(cpu.pc)).to_string());
-                log("i:   " + (std::bitset<16>(cpu.i)).to_string());
-                log("ptr: " + (std::bitset<16>(cpu.ptr)).to_string());
-                log("sp:  " + (std::bitset<8>(cpu.sp)).to_string());
+			/*if (cpu.state == CPUState::fetch && cpu.instructionStep == 0) {
+				logFile << "\ncount: " << dCounter;
+				logFile << "\na:   " << std::bitset<16>(cpu.a) << "\nb:   " << std::bitset<16>(cpu.b) << "\npc:  " << std::bitset<16>(cpu.pc) << "\ni:   " << std::bitset<16>(cpu.i) << "\nptr: " << std::bitset<16>(cpu.ptr) << "\nsp:  " << std::bitset<8>(cpu.sp) << "\n";
                 dCounter++;
                 //std::cout << "\na:   " << std::bitset<16>(cpu.a) << "\nb:   " << std::bitset<16>(cpu.b) << "\npc:  " << std::bitset<16>(cpu.pc) << "\nptr: " << std::bitset<16>(cpu.ptr) << std::bitset<16>(cpu.pc) << "\ni: " << std::bitset<16>(cpu.i) << "\nsp: " << std::bitset<16>(cpu.sp) << "\n";
-			}
+			}*/
         }
         /* IDK how useful these lines are, I think its worse for performance when the cpu is running at mega hertz.
         const auto nextCycleBatch = cycles / cyclesPerMillisecond + 1;
@@ -78,16 +64,17 @@ static void cpuThread(CPU& cpu) {
 }
 
 static bool getScreenPixel(int x, int y, CPU& cpu) {
-    std::lock_guard<std::mutex> lock(cpu.cpuMutex);
+    // Im am genuinely sorry for making the screen memory layout so stupid. 100% changing it in SM03.
     if (x >= 0 && x < 32 && y >= 0 && y < 32) {
+        std::lock_guard<std::mutex> lock(cpu.cpuMutex);
         if (x < 16) {
             if (((cpu.screen[-y + 63]) & (0b1000000000000000 >> x)) >= 1) {
-				return 1;
+				return true;
 			}
 		}
 		else {
-			if (((cpu.screen[-y + 31]) & (0b1000000000000000 >> (x - 16))) >= 1) {
-				return 1;
+            if (((cpu.screen[-y + 31]) & (0b1000000000000000 >> (x - 16))) >= 1) {
+				return true;
 			}
         }
     }
@@ -95,6 +82,7 @@ static bool getScreenPixel(int x, int y, CPU& cpu) {
 }
 
 static void graphicsThread(CPU& cpu) {
+	// Create a window for graphics
     sf::RenderWindow window(sf::VideoMode({ 32 * scale, 32 * scale }), "SM02 Screen");
     window.setFramerateLimit(60);
 
@@ -136,7 +124,7 @@ static void graphicsThread(CPU& cpu) {
 int main() {
     CPU cpu;
 
-    // load program data into memory
+    // Load program data into memory
 
     std::ifstream file("data.json");
     json j;
@@ -145,6 +133,7 @@ int main() {
     for (const auto& [key, value] : j["data"].items()) {
         cpu.memory.write(stringToUint16(key), value);
     }
+    // Multithreading is cool
     std::thread t2(graphicsThread, std::ref(cpu));
 	std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     std::thread t1(cpuThread, std::ref(cpu));
@@ -154,6 +143,5 @@ int main() {
         cpu.forceHLT = true;
     }
     t1.join();
-    logFile.close();
     return 0;
 }

@@ -342,35 +342,30 @@ void CPU::DIV() {
             case 0:
                 aSign = a >> 15 & 1 ? true : false;
                 ALUA = aSign ? ~a + 1 : a; // ABS of a
+                ALUR = 0;
+                ALUQ = 0;
                 instructionStep++;
                 break;
             case 1:
-                bool bSign = b >> 15 & 1 ? true : false;
+                bSign = b >> 15 & 1 ? true : false;
                 ALUB = bSign ? ~b + 1 : b; // ABS of b
                 instructionStep++;
                 break;
         }
         return;
     }
-    // IDK how this works, it just does.
-    if (instructionStep < 34) {
-        bool evenStep = instructionStep & 1 ? true : false;
-        switch (evenStep) {
-            case true:
-                ALUR = (ALUR << 1) + (ALUA >> 15);
-                ALUA = ALUA << 1;
-                ALUQ = ALUQ << 1;
-                break;
-            case false:
-                uint32_t temp = ALUR + (~ALUB + 1); // R - B, idk if I can just to ALUR - ALUB
-                if (((temp >> 15) & 1) == 0) {
-                    ALUR = temp;
-                    ALUQ++;
-                }
-                break;
+    if (instructionStep < 18) {
+        ALUR = (ALUR << 1) | (ALUA >> 15);
+        ALUA <<= 1;
+        ALUQ <<= 1;
+
+        const uint16_t trial = static_cast<uint16_t>(ALUR - ALUB);
+        if ((trial & 0x8000) == 0) {
+            ALUR = trial;
+            ALUQ |= 1;
         }
+
         instructionStep++;
-        //std::cout << "\neven: " << evenStep << "\nALUA: " << std::bitset<16>(ALUA) << "\nALUB: " << std::bitset<16>(ALUB) << "\nALUR: " << std::bitset<16>(ALUR) << "\nALUQ: " << std::bitset<16>(ALUQ) << "\n";
         return;
     }
     z = static_cast<uint16_t>(ALUQ) == 0 ? true : false;
@@ -387,33 +382,29 @@ void CPU::REM() {
         case 0:
             aSign = a >> 15 & 1 ? true : false;
             ALUA = aSign ? ~a + 1 : a; // ABS of a
+            ALUR = 0;
+            ALUQ = 0;
             instructionStep++;
             break;
         case 1:
-            bool bSign = b >> 15 & 1 ? true : false;
+            bSign = b >> 15 & 1 ? true : false;
             ALUB = bSign ? ~b + 1 : b; // ABS of b
             instructionStep++;
             break;
         }
         return;
     }
-    // IDK how this works, it just does.
-    if (instructionStep < 34) {
-        bool evenStep = instructionStep & 1 ? true : false;
-        switch (evenStep) {
-        case true:
-            ALUR = (ALUR << 1) + (ALUA >> 15);
-            ALUA = ALUA << 1;
-            ALUQ = ALUQ << 1;
-            break;
-        case false:
-            uint32_t temp = ALUR + (~ALUB + 1); // R - B, idk if I can just to ALUR - ALUB
-            if (((temp >> 15) & 1) == 0) {
-                ALUR = temp;
-                ALUQ++;
-            }
-            break;
+    if (instructionStep < 18) {
+        ALUR = (ALUR << 1) | (ALUA >> 15);
+        ALUA <<= 1;
+        ALUQ <<= 1;
+
+        const uint16_t trial = static_cast<uint16_t>(ALUR - ALUB);
+        if ((trial & 0x8000) == 0) {
+            ALUR = trial;
+            ALUQ |= 1;
         }
+
         instructionStep++;
         return;
     }
@@ -630,7 +621,6 @@ void CPU::JV() {
             instructionStep = 0;
     }
 }
-// REMINDER -- Check these last two functions to make sure they're accurate
 void CPU::CALL() {
     switch (instructionStep) {
         case 0:
