@@ -10,11 +10,11 @@
 #include <SFML/Graphics.hpp>
 #include "CPU.h"
 
-// Many of the comments are for debug
+// Many of the comments are for debug lol
 
 using json = nlohmann::json;
 
-const double targetHz = 5000000; // 5 MHz
+const double targetHz = 10000000; // 10 MHz
 
 const unsigned int scale = 24;
 
@@ -83,7 +83,7 @@ static bool getScreenPixel(int x, int y, CPU& cpu) {
 
 static void graphicsThread(CPU& cpu) {
 	// Create a window for graphics
-    sf::RenderWindow window(sf::VideoMode({ 32 * scale, 32 * scale }), "SM02 Screen");
+    sf::RenderWindow window(sf::VideoMode({ 32 * scale, 32 * scale }), "SM02 Emulator");
     window.setFramerateLimit(60);
 
     sf::View view(sf::FloatRect({0.f, 0.f}, {32.f, 32.f}));
