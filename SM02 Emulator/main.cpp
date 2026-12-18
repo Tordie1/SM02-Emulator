@@ -135,14 +135,14 @@ int main() {
     }
     file.close();
     // Multithreading is cool
-    std::thread t2(graphicsThread, std::ref(cpu));
+    std::thread graphics(graphicsThread, std::ref(cpu));
 	std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    std::thread t1(cpuThread, std::ref(cpu));
-    t2.join();
+    std::thread cpuT(cpuThread, std::ref(cpu));
+    graphics.join();
     {
         std::lock_guard<std::mutex> lock(cpu.cpuMutex);
         cpu.forceHLT = true;
     }
-    t1.join();
+    cpuT.join();
     return 0;
 }
