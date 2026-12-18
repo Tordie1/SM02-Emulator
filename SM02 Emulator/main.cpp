@@ -133,6 +133,7 @@ int main() {
     for (const auto& [key, value] : j["data"].items()) {
         cpu.memory.write(stringToUint16(key), value);
     }
+    file.close();
     // Multithreading is cool
     std::thread t2(graphicsThread, std::ref(cpu));
 	std::this_thread::sleep_for(std::chrono::milliseconds(1000));
